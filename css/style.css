@@ -302,8 +302,25 @@ h2.mt { margin-top: 14px; }
     #topbar { gap: 10px; padding: 6px 8px; height: auto; flex-wrap: wrap; }
     .logo { font-size: 18px; }
     .stat { font-size: 15px; }
-    #game-screen.active, #end-screen.active { grid-template-columns: 1fr; height: auto; }
-    #map { height: 58vh; }
+    #game-screen.active, #end-screen.active { grid-template-columns: 1fr; height: auto; padding: 16px 8px 8px; gap: 8px; }
+    /* phone: mission + tea timer above the map, so the time is always visible */
+    .side-panel { order: -1; padding: 8px 10px; gap: 6px; overflow: visible; }
+    .legend, #weather-note, .regions-row { display: none; }
+    .mission { padding: 4px 8px; }
+    #mission-text { font-size: 15px; }
+    .mission .hint-small { font-size: 13px; }
+    .timer-row { gap: 10px; }
+    .tea { width: 34px; height: 46px; }
+    #timer-text { font-size: 24px; }
+    .timer-row .hint-small { display: none; }
+    .counters { font-size: 15px; }
+    #hint-btn { padding: 4px 12px; font-size: 14px; }
+    .cat-talk { margin-top: 0; }
+    .cat-talk img { width: 44px; height: 44px; }
+    .bubble { font-size: 14px; padding: 4px 8px; }
+    #map { height: 55vh; min-height: 300px; }
+    .start-cat { width: 100px; height: 100px; }
+    .title { font-size: 36px; }
     .result-grid { grid-template-columns: 1fr; grid-template-rows: auto; }
 }
 
