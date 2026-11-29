@@ -3,7 +3,7 @@
 **GMT 458 Web GIS – Assignment 2**
 Melis Nimet Kazan – Hacettepe University, Geomatics Engineering
 
-🎮 **Play online:** _link will be added (GitHub Pages)_
+🎮 **Play online:** https://melis05.github.io/geogame/
 
 🇹🇷 The game interface is in **Turkish**; this documentation is in English.
 
@@ -37,7 +37,17 @@ The rule that makes it a GeoGame: **the cat can only jump to a neighbouring prov
 11. A region counter shows which of the 7 geographic regions the cat has visited; all 7 = +100 points.
 12. **Badges** (7 achievements) are unlocked and saved in `localStorage`; they are shown on the start and end screens.
 
-## 3. Frontend layout (sketches)
+## 3. Frontend layout
+
+### Final game (screenshots)
+
+![Start screen](docs/screenshot-start.png)
+
+![Game screen](docs/screenshot-game.png)
+
+![End screen](docs/screenshot-end.png)
+
+### First design sketches
 
 **Screen 1 – Start**
 ![Start sketch](docs/sketch-1-start.png)
@@ -50,7 +60,7 @@ The rule that makes it a GeoGame: **the cat can only jump to a neighbouring prov
 
 Style: **Turkish aesthetic – Iznik tiles.** Turkey is famous for its cats, so the design uses Iznik colours (cobalt blue, turquoise, Iznik red, cream, gold), a tile pattern background and tile borders, and illustrated SVG drawings: a fluffy white cat with blue eyes (drawn with Google Gemini from a photo of a real cat; sitting, jumping and wet versions), a tile-pattern fish, a street dog, a **Safranbolu house** as the goal, rain and snow clouds and mountains. The 9 lives are **nazar beads 🧿** (a lost life cracks the bead) and the timer is a **Turkish tea glass ☕** that slowly empties. Font: *Baloo 2*.
 
-> The sketches below show the first layout; the final design uses the Iznik theme.
+> The sketches above show the first layout (made before the design was changed to the Iznik theme); the screenshots show the final game.
 
 ## 4. Game progression
 
