@@ -100,7 +100,14 @@ function createTimer(totalSeconds, onTick, onEnd) {
 
 ## 6. What I learned from AI
 
-_To be added (link to the conversation + what I learned)._
+I used **Claude** to plan, code and debug the game, and **Google Gemini** to draw the cat.
+
+**What I learned:**
+- **Geography as a graph:** province borders (GeoJSON) can be turned into a neighbour list, and a **breadth-first search** finds the route with the fewest jumps. The same idea is used for the hints, the closed provinces and the chasing dogs.
+- **Live open data:** one Open-Meteo request can return the weather, temperature and elevation of all 81 provinces, so the map changes every day.
+- **JavaScript structure:** closures (factory functions with private variables), event delegation, and updating the DOM and SVG from code.
+- **Game design:** a game is easy to make "too easy". Testing it many times and changing the time, the helps and the dogs step by step made it more interesting.
+- **Working with AI:** AI is fast, but I had to check everything. Some ideas did not work (for example AI-generated clothes did not fit the characters, and the sound did not play), so I changed direction. I also learned that AI tools do not draw real, recognisable people, and that drawings made with AI should be credited honestly.
 
 ## 7. Run locally
 
