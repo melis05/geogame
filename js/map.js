@@ -28,7 +28,7 @@ function createCatMap(elementId, provincesGeojson, centers, onProvinceClick) {
     const layersByName = {};
 
     function styleFor(name) {
-        const canGo = highlight && reachable.includes(name);
+        const canGo = highlight && reachable.includes(name) && !closed.has(name);
         let fill = COLORS.base;
         if (visited.has(name)) fill = COLORS.visited;
         if (wet.has(name)) fill = COLORS.wet;
@@ -54,7 +54,7 @@ function createCatMap(elementId, provincesGeojson, centers, onProvinceClick) {
             layer.bindTooltip(name, { sticky: true, direction: "top" });
             // event handlers: hover highlight for reachable provinces, click to jump
             layer.on("mouseover", function () {
-                if (highlight && reachable.includes(name)) layer.setStyle({ fillColor: COLORS.reachHover });
+                if (highlight && reachable.includes(name) && !closed.has(name)) layer.setStyle({ fillColor: COLORS.reachHover });
             });
             layer.on("mouseout", function () { layer.setStyle(styleFor(name)); });
             layer.on("click", function () { onProvinceClick(name); });
@@ -125,6 +125,12 @@ function createCatMap(elementId, provincesGeojson, centers, onProvinceClick) {
         });
         round.dogs.forEach(function (n) {
             items[n] = L.marker(centers[n], { icon: mapIcon("assets/img/dog.svg", 32), interactive: false }).addTo(itemLayer);
+        });
+        if (round.goldFish) {
+            items[round.goldFish] = L.marker(centers[round.goldFish], { icon: mapIcon("assets/img/goldfish.svg", 36), interactive: false }).addTo(itemLayer);
+        }
+        (round.roadworks || []).forEach(function (n) {
+            L.marker(centers[n], { icon: mapIcon("assets/img/roadwork.svg", 30), interactive: false }).addTo(itemLayer);
         });
         goalMarker = L.marker(centers[goal], { icon: mapIcon("assets/img/goal.svg", 40), interactive: false }).addTo(itemLayer);
 

@@ -11,7 +11,7 @@ Melis Nimet Kazan – Hacettepe University, Geomatics Engineering
 
 ## 1. Game description
 
-A little fluffy **white cat with blue eyes** travels across Turkey. In every round the cat gets a **goal province** (for example *"Your cousin, the Van cat, is waiting in Van!"*) and must reach it **before the time runs out**.
+A little fluffy **white cat with blue eyes called Pamuk** ("cotton" in Turkish) travels across Turkey. In every round the cat gets a **goal province** (for example *"Your cousin, the Van cat, is waiting in Van!"*) and must reach it **before the time runs out**.
 
 The rule that makes it a GeoGame: **the cat can only jump to a neighbouring province.** The player builds the route province by province on the map, so every move is a spatial decision:
 
@@ -58,9 +58,11 @@ The game gets harder in three steps. Helps are switched off one by one, so in th
 
 | Rounds | Goal distance | Dogs / fish | Time | Helps and rules |
 |---|---|---|---|---|
-| 1 – 2 | 3–4 jumps | 3 / 3 | 6 s per jump + 8 s | Province names on hover, turquoise neighbours, length of the shortest route is shown |
-| 3 – 4 | 5–7 jumps | 5 / 3 | (5 s per jump + 8 s) × 0.9 | **Names hidden**, shortest-route length hidden, **provinces where it is snowing now are closed** ❄️, **dogs walk** to a random neighbouring province after every jump |
-| 5 – 6 | 7–10 jumps | 6 / 2 | (5 s per jump + 10 s) × 0.85 | + **no turquoise neighbour help**, **wrong click −4 s**, **dogs chase the cat** (60 % of their steps go towards the cat, using BFS distance) |
+| 1 – 2 | 3–4 jumps | 3 / 3 | 6 s per jump + 8 s | Province names on hover, turquoise neighbours, length of the shortest route is shown; round 2: **2 road works 🚧** |
+| 3 – 4 | 5–7 jumps | 5 / 3 | (5 s per jump + 8 s) × 0.9 | **Names hidden**, shortest-route length hidden, **provinces where it is snowing now are closed** ❄️, **3 road works 🚧**, **dogs walk** to a random neighbouring province after every jump |
+| 5 – 6 | 7–10 jumps | 6 / 2 | (5 s per jump + 10 s) × 0.75 | + **no turquoise neighbour help**, **wrong click −4 s**, **dogs chase the cat** (round 5: 60 % of their steps go towards the cat, round 6: every step; BFS distance) |
+
+**Road works 🚧:** in every round from round 2, a few random provinces next to the shortest route are closed. They are only closed if the goal can still be reached (checked with BFS), so the player has to find a detour.
 
 The goal of a round is the start of the next round, so the cat really travels across the country. Fish and dogs are placed near the useful corridor between start and goal (provinces where *jumps from start + jumps to goal ≤ shortest route + 2*). From round 3 the shortest route is calculated **around the closed (snowy) provinces**, so live snow can force a longer route.
 
@@ -84,7 +86,7 @@ route points = 100 × (shortest route jumps / your jumps)
 time points  = 2 × seconds left
 ```
 
-A perfect route gives 100 route points; every extra jump lowers it. A lost round gives 0 points. **Visiting all 7 geographic regions in one game gives +100 points.** The total is the final score.
+A perfect route gives 100 route points; every extra jump lowers it. A **golden fish ✨** (appears in about 40 % of the rounds) gives +15 s and +30 points. **Streak 🔥:** perfect routes in a row multiply the points of the round: 2 in a row ×1.2, 3 ×1.5, 4 or more ×2. A lost round gives 0 points. **Visiting all 7 geographic regions in one game gives +100 points.** The total is the final score.
 
 **Badges** (saved in `localStorage`): ⭐ Mükemmel Rota (a round with the shortest route) · ☂️ Su Geçirmez (a round without getting wet) · 🐕 Köpek Fısıldayan (round 5 or 6 without a dog) · 🗺️ Türkiye Turu (all 7 regions) · 😺 Dokuz Can (finish with 9 lives) · 🧠 İpucusuz (all goals, no hints) · ⛰️ Dağ Keçisi (5 provinces higher than 1500 m). The **best 5 scores** (name + score) are saved in `localStorage`; the best score is always shown in the top bar.
 

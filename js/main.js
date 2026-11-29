@@ -19,14 +19,14 @@ let busy = false;          // the cat is in the air
 const $ = function (id) { return document.getElementById(id); };
 
 const GOAL_LINES = {
-    "Van": "Bir gözü mavi, bir gözü kehribar renkli kuzenin Van kedisi seni Van'da bekliyor!",
-    "Ankara": "Tüylü Ankara kedisi seni Ankara'ya çaya davet etti!",
+    "Van": "Pamuk'un kuzeni, bir gözü mavi bir gözü kehribar Van kedisi, Van'da bekliyor!",
+    "Ankara": "Tüylü Ankara kedisi Pamuk'u Ankara'ya çaya davet etti!",
     "İstanbul": "İstanbul'un sokak kedileri parti veriyor. Geç kalma!",
-    "Niğde": "Niğde'deki babaanne kedi sana balık yaptı!"
+    "Niğde": "Niğde'deki babaanne kedi Pamuk'a balık yaptı!"
 };
 const OTHER_LINES = [
-    "{in} seni sıcacık bir battaniye bekliyor.",
-    "En yakın arkadaşın seni {in} bekliyor.",
+    "{in} Pamuk'u sıcacık bir battaniye bekliyor.",
+    "Pamuk'un en yakın arkadaşı {in} bekliyor.",
     "{in} güneş alan bir pencere var. Git ve uyu!",
     "{in} birinin bir kutusu var. İçine oturmak ZORUNDASIN."
 ];
@@ -164,7 +164,7 @@ async function startGame() {
     if (!catMap) catMap = createCatMap("map", PROVINCES, INFO.centers, onProvinceClick);
     catMap.refresh();
     updateTopbar();
-    say("Hava durumuna bakıyorum... kediler yağmuru sevmez!");
+    say("Ben Pamuk! Hava durumuna bakıyorum... kediler yağmuru sevmez!");
 
     weatherService.clear();
     weather = await weatherService.loadAll(INFO.centers);
@@ -195,6 +195,9 @@ function startRound() {
     $("mission-text").textContent = r.start + " → " + r.goal + "! " + line;
     let info = r.goal + " kuş uçuşu " + Math.round(kmBetween(r.start, r.goal)) + " km uzakta.";
     if (r.rules.showJumpCount) info += " En kısa rota " + (r.optimal.length - 1) + " zıplama.";
+    if (r.roadworks.length) info += " 🚧 " + r.roadworks.length + " ilde yol çalışması var.";
+    if (r.goldFish) info += " ✨ Bu turda bir altın balık var!";
+    if (r.number >= 6) info += " ⚠️ Köpekler hep seni kovalıyor!";
     if (!r.rules.showNames) info += " ❗ İl isimleri gizli, kar yağan ❄️ iller kapalı, köpekler dolaşıyor.";
     if (!r.rules.highlight) info += " ❗ Turkuaz yardım yok, yanlış tıklama −" + WRONG_CLICK_PENALTY + " sn, köpekler seni KOVALIYOR!";
     $("mission-info").textContent = info;
@@ -221,14 +224,14 @@ function onProvinceClick(name) {
     const res = game.jump(name, cond);
     if (!res.ok) {
         catMap.shake();
-        if (res.blocked) say("Orada çok kar var! ❄️ O il kapalı.", "wet");
+        if (res.blocked) say(game.getState().current.roadworks.includes(name) ? "Yol çalışması var! 🚧 O il kapalı." : "Orada çok kar var! ❄️ O il kapalı.", "wet");
         else say("Çok uzak! Sadece komşu bir ile zıplayabilirim. 🐾" + (res.penalty ? " −" + res.penalty + " sn" : ""));
         if (res.penalty) timer.addTime(-res.penalty);
         return;
     }
     busy = true;
     catMap.moveCat(name, res.rain ? "wet" : "sit", function () {
-        if (res.fish) catMap.removeItem(name);
+        if (res.fish || res.gold) catMap.removeItem(name);
         if (res.dog) catMap.removeItem(name);
         updateTopbar();
         updateCounters();
@@ -236,6 +239,7 @@ function onProvinceClick(name) {
 
         const notes = [];
         if (res.fish) notes.push("Mmm, balık! +" + FISH_BONUS + " sn");
+        if (res.gold) notes.push("✨ ALTIN BALIK! +" + GOLD_FISH_BONUS + " sn ve +" + GOLD_FISH_POINTS + " puan!");
         if (res.dog) notes.push("HAV! Köpek! Bir canımı kaybettim.");
         if (res.rain) notes.push("Brrr, " + name + " ıslak (" + weatherTr(weather.provinces[name].text) + ")! −" + RAIN_PENALTY + " sn");
         if (res.cold) notes.push("Patilerim dondu (" + w.temp + "°C)! −" + COLD_PENALTY + " sn");
@@ -329,10 +333,10 @@ function endRound(success, timeoutPenalty) {
 function showRoundResult(r, gameOver) {
     const s = game.getState();
     if (r.success) {
-        $("rr-title").textContent = "🏠 " + r.goal + " hedefine ulaştın!";
+        $("rr-title").textContent = "🏠 Pamuk " + r.goal + " hedefine ulaştı!";
         $("rr-cat").src = "assets/img/cat-jump.png";
     } else if (s.lives <= 0 && r.dogHits > 0) {
-        $("rr-title").textContent = "🐕 Eyvah, köpekler 9 canın hepsini aldı!";
+        $("rr-title").textContent = "🐕 Eyvah, köpekler Pamuk'un 9 canını da aldı!";
         $("rr-cat").src = "assets/img/cat-wet.png";
     } else {
         $("rr-title").textContent = "⏰ Süre bitti! −" + TIMEOUT_LIVES + " can";
@@ -342,6 +346,8 @@ function showRoundResult(r, gameOver) {
         "<tr><td>🐾 Senin zıplaman / en kısa rota</td><td>" + r.jumps + " / " + r.best + "</td></tr>" +
         "<tr><td>⭐ Rota puanı</td><td>" + r.routePoints + "</td></tr>" +
         "<tr><td>⏱️ Süre puanı (kalan her saniye 2)</td><td>" + r.timePoints + "</td></tr>" +
+        (r.goldPoints ? "<tr><td>✨ Altın balık</td><td>+" + r.goldPoints + "</td></tr>" : "") +
+        (r.multiplier > 1 ? "<tr><td>🔥 Mükemmel rota serisi (" + r.streak + " tur)</td><td>×" + r.multiplier + "</td></tr>" : "") +
         "<tr><td>🐟 Balık / 🐕 köpek / 🌧️ yağmur / 💡 ipucu / ❌ yanlış tıklama</td><td>" + r.fishEaten + " / " + r.dogHits + " / " + r.rainHits + " / " + r.hints + " / " + r.wrongClicks + "</td></tr>";
     $("rr-total").innerHTML = "<b>+" + r.points + " puan</b> · Kalan can: " + Math.max(0, s.lives);
     $("rr-continue").textContent = gameOver ? "SONUÇLARI GÖR" : "SONRAKİ TUR";
@@ -363,7 +369,7 @@ function endGame() {
     updateTopbar();
 
     const success = s.history.filter(function (r) { return r.success; }).length;
-    $("final-title").textContent = s.lives > 0 ? "TÜM TURLAR BİTTİ!" : "CANIN KALMADI!";
+    $("final-title").textContent = s.lives > 0 ? "PAMUK TURU TAMAMLADI!" : "PAMUK'UN CANI KALMADI!";
     $("final-cat").src = "assets/img/cat-" + (s.lives > 0 ? "jump" : "wet") + ".png";
     $("final-score").textContent = s.score + " puan";
     $("final-info").textContent = "Ulaşılan hedef: " + success + " / " + s.history.length + " · Kalan can: " + Math.max(0, s.lives) +
@@ -387,7 +393,7 @@ function endGame() {
     s.history.forEach(function (r) {
         for (let i = 1; i < r.path.length; i++) km += kmBetween(r.path[i - 1], r.path[i]);
     });
-    $("route-km").textContent = "Kedi toplam " + Math.round(km).toLocaleString("tr") + " km yol yaptı (Turf.js, il merkezleri arası).";
+    $("route-km").textContent = "Pamuk toplam " + Math.round(km).toLocaleString("tr") + " km yol yaptı (Turf.js, il merkezleri arası).";
 
     const labels = s.history.map(function (r) { return r.number + ". " + r.goal; });
     if (jumpChart) jumpChart.destroy();
@@ -396,7 +402,7 @@ function endGame() {
         data: {
             labels: labels,
             datasets: [
-                { label: "Senin zıplaman", data: s.history.map(function (r) { return r.jumps; }), backgroundColor: "#2bb3a3", borderColor: "#1d4fa8", borderWidth: 2 },
+                { label: "Pamuk'un zıplaması", data: s.history.map(function (r) { return r.jumps; }), backgroundColor: "#2bb3a3", borderColor: "#1d4fa8", borderWidth: 2 },
                 { label: "En kısa rota", data: s.history.map(function (r) { return r.best; }), backgroundColor: "#f6d27a", borderColor: "#1d4fa8", borderWidth: 2 }
             ]
         },

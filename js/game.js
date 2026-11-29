@@ -12,7 +12,17 @@ const WRONG_CLICK_PENALTY = 4;    // seconds, only in the hardest rounds
 const COLD_PENALTY = 2;           // seconds, province colder than 0 °C (frozen paws)
 const MOUNTAIN_PENALTY = 3;       // seconds, province higher than MOUNTAIN_HEIGHT
 const MOUNTAIN_HEIGHT = 1500;     // metres
-const MAX_JUMP_PENALTY = 7;       // rain + cold + mountain together cost at most 7 s per jump
+const MAX_JUMP_PENALTY = 7;
+const GOLD_FISH_BONUS = 15;       // seconds
+const GOLD_FISH_POINTS = 30;
+const GOLD_FISH_CHANCE = 0.4;     // chance of a golden fish in a round
+// streak: perfect routes in a row multiply the points
+function streakMultiplier(streak) {
+    if (streak >= 4) return 2;
+    if (streak === 3) return 1.5;
+    if (streak === 2) return 1.2;
+    return 1;
+}       // rain + cold + mountain together cost at most 7 s per jump
 
 // difficulty: goal distance, dogs / fish, time and which helps are switched off
 //   rounds 1-2: names, neighbour highlight and shortest-route length shown (but short time)
@@ -20,11 +30,14 @@ const MAX_JUMP_PENALTY = 7;       // rain + cold + mountain together cost at mos
 //   rounds 5-6: + no neighbour highlight, wrong clicks cost time, dogs CHASE the cat
 function roundSettings(round) {
     if (round <= 2) return { minJumps: 3, maxJumps: 4, dogs: 3, fish: 3, secondsPerJump: 6, extra: 8, factor: 1.0,
-        showNames: true, showJumpCount: true, highlight: true, snowBlocks: false, wrongPenalty: false, dogsMove: false, dogsChase: false };
+        showNames: true, showJumpCount: true, highlight: true, snowBlocks: false, wrongPenalty: false, dogsMove: false, dogsChase: false,
+        roadworks: round === 2 ? 2 : 0, chaseChance: 0 };
     if (round <= 4) return { minJumps: 5, maxJumps: 7, dogs: 5, fish: 3, secondsPerJump: 5, extra: 8, factor: 0.9,
-        showNames: false, showJumpCount: false, highlight: true, snowBlocks: true, wrongPenalty: false, dogsMove: true, dogsChase: false };
-    return { minJumps: 7, maxJumps: 10, dogs: 6, fish: 2, secondsPerJump: 5, extra: 10, factor: 0.85,
-        showNames: false, showJumpCount: false, highlight: false, snowBlocks: true, wrongPenalty: true, dogsMove: true, dogsChase: true };
+        showNames: false, showJumpCount: false, highlight: true, snowBlocks: true, wrongPenalty: false, dogsMove: true, dogsChase: false,
+        roadworks: 3, chaseChance: 0 };
+    return { minJumps: 7, maxJumps: 10, dogs: 6, fish: 2, secondsPerJump: 5, extra: 10, factor: 0.75,
+        showNames: false, showJumpCount: false, highlight: false, snowBlocks: true, wrongPenalty: true, dogsMove: true, dogsChase: true,
+        roadworks: 3, chaseChance: round >= 6 ? 1 : 0.6 };
 }
 
 // CLOSURE: the whole game state is private
@@ -40,6 +53,7 @@ function createGame(graph) {
             catAt: "Ankara",
             current: null,       // the running round
             history: [],         // finished rounds
+            streak: 0,           // perfect routes in a row
             visited: ["Ankara"], // every province the cat touched in this game
             highVisited: []      // provinces higher than MOUNTAIN_HEIGHT
         };
@@ -71,6 +85,22 @@ function createGame(graph) {
             candidates = graph.names.filter(function (n) { return fromStart[n] === maxD; });
         }
         const goal = pickRandom(candidates, 1)[0];
+
+        // road works 🚧: a few random provinces near the route are closed too
+        // (only if the goal can still be reached)
+        const roadworks = [];
+        const firstPath = graph.shortestPath(state.catAt, goal, blocked) || [];
+        const nearRoute = pickRandom(graph.names.filter(function (n) {
+            return n !== state.catAt && n !== goal && !blocked.has(n) &&
+                firstPath.some(function (p) { return p === n || graph.areNeighbours(p, n); });
+        }), 20);
+        for (const n of nearRoute) {
+            if (roadworks.length >= s.roadworks) break;
+            blocked.add(n);
+            if (graph.shortestPath(state.catAt, goal, blocked)) roadworks.push(n);
+            else blocked.delete(n);
+        }
+
         const optimal = graph.shortestPath(state.catAt, goal, blocked);
         const best = optimal.length - 1;
 
@@ -80,9 +110,10 @@ function createGame(graph) {
             return n !== state.catAt && n !== goal && !blocked.has(n) &&
                 (n in fromStart) && (n in fromGoal) && fromStart[n] + fromGoal[n] <= best + 2;
         });
-        const picked = pickRandom(corridor, s.dogs + s.fish);
+        const picked = pickRandom(corridor, s.dogs + s.fish + 1);
         const dogs = picked.slice(0, s.dogs);
-        const fish = picked.slice(s.dogs);
+        const fish = picked.slice(s.dogs, s.dogs + s.fish);
+        const goldFish = (Math.random() < GOLD_FISH_CHANCE && picked.length > s.dogs + s.fish) ? picked[s.dogs + s.fish] : null;
 
         state.current = {
             number: state.round,
@@ -92,6 +123,9 @@ function createGame(graph) {
             path: [state.catAt],
             dogs: dogs,
             fish: fish,
+            goldFish: goldFish,
+            goldEaten: false,
+            roadworks: roadworks,
             fishEaten: 0,
             dogHits: 0,
             rainHits: 0,
@@ -124,6 +158,9 @@ function createGame(graph) {
             r.fish = r.fish.filter(function (n) { return n !== to; });
             r.fishEaten += 1; result.fish = true; result.timeChange += FISH_BONUS;
         }
+        if (r.goldFish === to) {
+            r.goldFish = null; r.goldEaten = true; result.gold = true; result.timeChange += GOLD_FISH_BONUS;
+        }
         if (r.dogs.includes(to)) {
             r.dogs = r.dogs.filter(function (n) { return n !== to; });
             r.dogHits += 1; state.lives -= 1; result.dog = true; result.lostLife = true;
@@ -134,7 +171,7 @@ function createGame(graph) {
             r.mountainHits += 1; result.high = true; result.timeChange -= MOUNTAIN_PENALTY;
             if (!state.highVisited.includes(to)) state.highVisited.push(to);
         }
-        result.timeChange = Math.max(result.timeChange, (result.fish ? FISH_BONUS : 0) - MAX_JUMP_PENALTY);
+        result.timeChange = Math.max(result.timeChange, (result.fish ? FISH_BONUS : 0) + (result.gold ? GOLD_FISH_BONUS : 0) - MAX_JUMP_PENALTY);
         if (!state.visited.includes(to)) state.visited.push(to);
         result.gameOver = state.lives <= 0;
         return result;
@@ -147,12 +184,12 @@ function createGame(graph) {
         let caught = false;
         r.dogs = r.dogs.map(function (dog) {
             const options = graph.neighbours(dog).filter(function (n) {
-                return n !== r.goal && !r.dogs.includes(n) && !r.fish.includes(n) && !r.blocked.includes(n) &&
+                return n !== r.goal && !r.dogs.includes(n) && !r.fish.includes(n) && n !== r.goldFish && !r.blocked.includes(n) &&
                     !moves.some(function (m) { return m.to === n; });
             });
             if (options.length === 0) return dog;
             let to = options[Math.floor(Math.random() * options.length)];
-            if (r.rules.dogsChase && Math.random() < 0.6) {
+            if (r.rules.dogsChase && Math.random() < r.rules.chaseChance) {
                 // chase: step to the neighbour that is closest (in jumps) to the cat
                 const toCat = graph.jumpsFrom(state.catAt, new Set(r.blocked));
                 options.sort(function (a, b) { return (toCat[a] ?? 99) - (toCat[b] ?? 99); });
@@ -181,18 +218,23 @@ function createGame(graph) {
         const r = state.current;
         const jumps = r.path.length - 1;
         const best = r.optimal.length - 1;
-        let routePoints = 0, timePoints = 0;
+        let routePoints = 0, timePoints = 0, goldPoints = 0, multiplier = 1;
         if (success) {
             routePoints = Math.round(100 * best / Math.max(jumps, best));
             timePoints = 2 * secondsLeft;
-        } else if (timeoutPenalty !== false) {
-            state.lives -= TIMEOUT_LIVES;
+            goldPoints = r.goldEaten ? GOLD_FISH_POINTS : 0;
+            state.streak = jumps === best ? state.streak + 1 : 0;
+            multiplier = streakMultiplier(state.streak);
+        } else {
+            state.streak = 0;
+            if (timeoutPenalty !== false) state.lives -= TIMEOUT_LIVES;
         }
-        const points = routePoints + timePoints;
+        const points = Math.round((routePoints + timePoints + goldPoints) * multiplier);
         state.score += points;
         const record = {
             number: r.number, start: r.start, goal: r.goal, path: r.path, optimal: r.optimal,
             jumps: jumps, best: best, success: success, routePoints: routePoints, timePoints: timePoints,
+            goldPoints: goldPoints, streak: state.streak, multiplier: multiplier,
             points: points, fishEaten: r.fishEaten, dogHits: r.dogHits, rainHits: r.rainHits, hints: r.hints, wrongClicks: r.wrongClicks,
             coldHits: r.coldHits, mountainHits: r.mountainHits
         };
