@@ -29,13 +29,14 @@ function streakMultiplier(streak) {
 //   rounds 3-4: names hidden, shortest-route length hidden, snowy provinces closed, dogs walk
 //   rounds 5-6: + no neighbour highlight, wrong clicks cost time, dogs CHASE the cat
 function roundSettings(round) {
-    if (round <= 2) return { minJumps: 3, maxJumps: 4, dogs: 3, fish: 3, secondsPerJump: 6, extra: 8, factor: 1.0,
+    if (round <= 2) return { minJumps: 3, maxJumps: 4, dogs: 3, fish: 3,
+        secondsPerJump: round === 1 ? 6 : 4.5, extra: round === 1 ? 8 : 6, factor: round === 1 ? 1.0 : 0.9,
         showNames: true, showJumpCount: true, highlight: true, snowBlocks: false, wrongPenalty: false, dogsMove: false, dogsChase: false,
         roadworks: round === 2 ? 2 : 0, chaseChance: 0 };
-    if (round <= 4) return { minJumps: 5, maxJumps: 7, dogs: 5, fish: 3, secondsPerJump: 5, extra: 8, factor: 0.9,
+    if (round <= 4) return { minJumps: 5, maxJumps: 7, dogs: 5, fish: 3, secondsPerJump: 4, extra: 6, factor: round === 3 ? 0.85 : 0.8,
         showNames: false, showJumpCount: false, highlight: true, snowBlocks: true, wrongPenalty: false, dogsMove: true, dogsChase: false,
         roadworks: 3, chaseChance: 0 };
-    return { minJumps: 7, maxJumps: 10, dogs: 6, fish: 2, secondsPerJump: 5, extra: 10, factor: 0.75,
+    return { minJumps: 7, maxJumps: 10, dogs: 6, fish: 2, secondsPerJump: 3.5, extra: 6, factor: round === 5 ? 0.8 : 0.75,
         showNames: false, showJumpCount: false, highlight: false, snowBlocks: true, wrongPenalty: true, dogsMove: true, dogsChase: true,
         roadworks: 3, chaseChance: round >= 6 ? 1 : 0.6 };
 }

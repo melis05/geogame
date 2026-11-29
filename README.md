@@ -39,13 +39,13 @@ Geography is the core of the game:
 
 | Rounds | Goal | What gets harder |
 |---|---|---|
-| 1–2 | 3–4 jumps | Names and neighbours shown (round 2: road works 🚧) |
+| 1–2 | 3–4 jumps | Names and neighbours shown; from round 2 less time and road works 🚧 |
 | 3–4 | 5–7 jumps | Names hidden, snowy provinces and road works closed, dogs walk |
 | 5–6 | 7–10 jumps | No neighbour highlight, wrong click −4 s, dogs chase the cat, less time |
 
 **Lives:** 9 nazar beads. A dog = −1, time out = −2, 0 lives = game over.
 
-**Time:** each round has a countdown. 🐟 fish +5 s · ✨ golden fish +15 s · 🌧️ rain −5 s · 🥶 cold −2 s · ⛰️ mountain −3 s · 💡 hint −8 s.
+**Time:** each round has a countdown (seconds per jump: 6 in round 1, then 4.5 → 4 → 3.5, multiplied by 0.9 → 0.75). 🐟 fish +5 s · ✨ golden fish +15 s · 🌧️ rain −5 s · 🥶 cold −2 s · ⛰️ mountain −3 s · 💡 hint −8 s.
 
 **Score:**
 ```
