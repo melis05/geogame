@@ -18,6 +18,8 @@ The rule that makes it a GeoGame: **the cat can only jump to a neighbouring prov
 - **Neighbourhood (topology):** only provinces that share a border with the current province can be clicked.
 - **Shortest route:** the game knows the route with the fewest jumps (breadth-first search on the province graph). The closer the player's route is to it, the more points.
 - **Live weather:** cats hate water! The game loads the **real, current weather of all 81 provinces** (Open-Meteo). Jumping into a province where it is raining or snowing right now costs extra time, so the best route on the map is not always the best route in reality.
+- **Height and temperature:** the same Open-Meteo request also returns the **elevation** and the **current temperature** of every province. Provinces higher than 1500 m (mountains ⛰️) and provinces colder than 0 °C slow the cat down.
+- **Geographic regions:** visiting all **7 geographic regions** of Turkey in one game gives a bonus.
 - **Distance:** the straight-line distance to the goal and the total distance travelled are calculated with Turf.js.
 
 ## 2. Functional requirements
@@ -31,7 +33,10 @@ The rule that makes it a GeoGame: **the cat can only jump to a neighbouring prov
 7. When the cat reaches the goal, the round is scored and a result pop-up is shown. If the time runs out, the cat loses 2 lives.
 8. After 6 rounds (or with 0 lives) the end screen shows all routes on a map, a chart of jumps per round and the high score list.
 9. High scores are saved in the browser (`localStorage`).
-10. If the weather service cannot be reached, the game still works with clearly marked demo rain.
+10. If the weather service cannot be reached, the game still works with clearly marked demo rain/snow.
+11. A region counter shows which of the 7 geographic regions the cat has visited; all 7 = +100 points.
+12. **Badges** (7 achievements) are unlocked and saved in `localStorage`; they are shown on the start and end screens.
+13. 8-bit **sound effects** (jump, fish, dog, rain, cold, win/lose, badge) with a mute button.
 
 ## 3. Frontend layout (sketches)
 
@@ -78,12 +83,15 @@ route points = 100 × (shortest route jumps / your jumps)
 time points  = 2 × seconds left
 ```
 
-A perfect route gives 100 route points; every extra jump lowers it. A lost round gives 0 points. The total of the 6 rounds is the final score. The **best 5 scores** (name + score) are saved in `localStorage`; the best score is always shown in the top bar.
+A perfect route gives 100 route points; every extra jump lowers it. A lost round gives 0 points. **Visiting all 7 geographic regions in one game gives +100 points.** The total is the final score.
+
+**Badges** (saved in `localStorage`): ⭐ Mükemmel Rota (a round with the shortest route) · ☂️ Su Geçirmez (a round without getting wet) · 🐕 Köpek Fısıldayan (round 5 or 6 without a dog) · 🗺️ Türkiye Turu (all 7 regions) · 😺 Dokuz Can (finish with 9 lives) · 🧠 İpucusuz (all goals, no hints) · ⛰️ Dağ Keçisi (5 provinces higher than 1500 m). The **best 5 scores** (name + score) are saved in `localStorage`; the best score is always shown in the top bar.
 
 ## 8. Temporal component
 
 - Every round has a countdown (longer for far goals, shorter in later rounds).
-- **🐟 Fish: +5 s** · **🌧️ jump into a province where it is raining/snowing now: −5 s** · **💡 hint (H key): −8 s** · **❌ wrong click (rounds 5–6): −4 s**
+- **🐟 Fish: +5 s** · **🌧️ jump into a province where it is raining/snowing now: −5 s** · **🥶 colder than 0 °C: −2 s** · **⛰️ higher than 1500 m: −3 s** · **💡 hint (H key): −8 s** · **❌ wrong click (rounds 5–6): −4 s**
+- Rain, cold and height together cost at most **7 s per jump**.
 - Time points reward fast players; when the time is over the cat loses 2 lives.
 - The weather itself is time-dependent: it is loaded live when the game starts, so the same route can be good today and bad tomorrow.
 
@@ -94,6 +102,7 @@ A perfect route gives 100 route points; every extra jump lowers it. A lost round
 | **Leaflet** | Province map (GeoJSON), hover/click on provinces, sprites as markers, cat jump animation, route map at the end |
 | **Turf.js** | Straight-line distance to the goal and total distance travelled (`turf.distance`) |
 | **Chart.js** | End screen: your jumps vs. the shortest route for each round |
+| *Web Audio API* (built into the browser) | 8-bit sound effects without sound files |
 
 Fonts: *Press Start 2P* and *VT323* (Google Fonts).
 
@@ -103,7 +112,8 @@ Fonts: *Press Start 2P* and *VT323* (Google Fonts).
 |---|---|
 | Province borders (GeoJSON) | [tr-geojson by cihadturhan](https://github.com/cihadturhan/tr-geojson) (coordinates rounded to make the file smaller) |
 | Province neighbours + label points | `data/provinces.json`, built from the borders with `tools/build_adjacency.py` (Python + Shapely) |
-| Live weather of 81 provinces | [Open-Meteo API](https://open-meteo.com/) – free, no API key, one request for all provinces |
+| Live weather, temperature and elevation of 81 provinces | [Open-Meteo API](https://open-meteo.com/) – free, no API key, one request for all provinces |
+| 7 geographic regions | Standard regional division of Turkey (`js/achievements.js`) |
 
 ## 11. Implementation
 
@@ -113,7 +123,7 @@ Fonts: *Press Start 2P* and *VT323* (Google Fonts).
 2. **Province hover** (`mouseover` / `mouseout`): reachable provinces turn darker pink under the mouse and go back to their normal colour when the mouse leaves.
 3. **Keyboard** (`keydown` on `document`): **Enter** starts the game, **H** asks for a hint (the next province on the shortest route turns green, −8 s), **Enter/Space** closes the round result pop-up.
 
-Other handlers: START, HINT, NEXT ROUND and PLAY AGAIN buttons.
+Other handlers: START, HINT, NEXT ROUND, PLAY AGAIN and the 🔊 mute button.
 
 ### 11.2 Closures
 
@@ -126,6 +136,8 @@ Most parts of the game are **factory functions**. Their variables are private; o
 | `createWeatherService()` (`js/weather.js`) | a `cache` with the weather of all provinces (loaded once per game) |
 | `createGame()` (`js/game.js`) | the game state (round, score, lives, cat position, history); `getState()` returns only a copy |
 | `createHighScores()` (`js/game.js`) | the `localStorage` key and the top-5 logic |
+| `createAchievements()` (`js/achievements.js`) | the earned badges (saved in `localStorage`); `unlock()` returns only the new ones |
+| `createSound()` (`js/sound.js`) | the Web Audio context and the mute setting |
 | `createCatMap()` (`js/map.js`) | the Leaflet map, layers, markers, the colour state of every province and which helps (names, pink highlight) are on |
 
 Example – the timer:
@@ -148,7 +160,8 @@ function createTimer(totalSeconds, onTick, onEnd) {
 - **Timer bar:** `style.width` changes every second; `classList.toggle("danger")` makes it blink in the last 10 seconds.
 - **Cat messages:** the speech bubble text and the cat picture (`img.src`: sitting / jumping / wet) change after every jump.
 - **Pop-up:** the round result table is written with `innerHTML` and shown by removing the `hidden` class.
-- **High score list:** `<li>` elements are created with `document.createElement()` and added with `appendChild()`.
+- **High score list and badges:** `<li>` and `<span>` elements are created with `document.createElement()` and added with `appendChild()`; locked badges get the `locked` class.
+- **Region counter:** the number and names of the visited regions are updated after every jump.
 
 ## 12. What I learned from AI
 
@@ -162,6 +175,8 @@ geogame/
 ├── css/style.css
 ├── js/
 │   ├── timer.js       countdown timer (closure)
+│   ├── sound.js       8-bit sound effects (Web Audio)
+│   ├── achievements.js 7 regions + badges
 │   ├── weather.js     live weather of 81 provinces (Open-Meteo)
 │   ├── graph.js       neighbours + shortest route (BFS)
 │   ├── map.js         Leaflet map, cat, fish, dogs, routes
@@ -170,7 +185,7 @@ geogame/
 ├── data/
 │   ├── turkey-provinces.geojson
 │   └── provinces.json         neighbours + label points
-├── assets/sprites/    pixel art (cat, fish, dog, goal, rain, snow) – drawn with Claude
+├── assets/sprites/    pixel art (cat, fish, dog, goal, rain, snow, mountain, badge) – drawn with Claude
 ├── tools/build_adjacency.py
 └── docs/              sketches for this README
 ```

@@ -46,13 +46,15 @@ function createWeatherService() {
             if (!Array.isArray(data)) data = [data];
             names.forEach(function (name, i) {
                 const c = data[i].current;
+                const elevation = data[i].elevation;     // Open-Meteo also returns the height (m)
                 const d = describeWeatherCode(c.weather_code);
                 result.provinces[name] = {
                     temp: Math.round(c.temperature_2m),
                     text: d.text,
                     icon: d.icon,
                     wet: isWetCode(c.weather_code) || c.precipitation > 0,
-                    snow: isSnowCode(c.weather_code)
+                    snow: isSnowCode(c.weather_code),
+                    elevation: typeof elevation === "number" ? Math.round(elevation) : null
                 };
             });
         } catch (error) {
@@ -62,7 +64,7 @@ function createWeatherService() {
             names.forEach(function (name) {
                 const wet = Math.random() < 0.18;
                 const snow = wet && Math.random() < 0.4;
-                result.provinces[name] = { temp: null, text: snow ? "snow (demo)" : (wet ? "rain (demo)" : "dry (demo)"), icon: snow ? "❄️" : (wet ? "🌧️" : "☁️"), wet: wet, snow: snow };
+                result.provinces[name] = { temp: null, text: snow ? "snow (demo)" : (wet ? "rain (demo)" : "dry (demo)"), icon: snow ? "❄️" : (wet ? "🌧️" : "☁️"), wet: wet, snow: snow, elevation: null };
             });
         }
         cache = result;

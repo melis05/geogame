@@ -25,6 +25,7 @@
         <div class="stat">Puan <span id="stat-score">0</span></div>
         <div class="stat">Can <span id="stat-lives"></span></div>
         <div class="stat">Rekor <span id="stat-best">0</span></div>
+        <button id="mute-btn" class="btn mute" title="Ses aç / kapat">🔊</button>
     </header>
 
     <!-- ===== START SCREEN ===== -->
@@ -37,7 +38,8 @@
             <div class="how-to">
                 <p>🗺️ Süre bitmeden <b>hedef ile</b> 🏠 ulaş.</p>
                 <p>🐾 Kedi sadece <b>komşu bir ile</b> zıplayabilir.</p>
-                <p>🌧️ Kediler sudan nefret eder: <b>şu an gerçekten yağmur yağan</b> bir il ekstra süre kaybettirir.</p>
+                <p>🌧️ Kediler sudan nefret eder: <b>şu an gerçekten yağmur yağan</b> bir il ekstra süre kaybettirir. ⛰️ Yüksek dağlık iller ve 🥶 0°C altındaki iller de yavaşlatır.</p>
+                <p>🗺️ Bir oyunda <b>7 coğrafi bölgenin</b> hepsine uğrarsan +100 puan!</p>
                 <p>🐟 Balık süre kazandırır. 🐕 Köpek <b>9 canından</b> birini alır.</p>
                 <p>⭐ Rotan en kısa rotaya ne kadar yakınsa o kadar çok puan!</p>
                 <p>🔥 Oyun zorlaşır: 3. turdan itibaren il isimleri gizlenir, ❄️ kar yağan iller kapanır ve köpekler dolaşır; 5–6. turlarda pembe yardım kalkar, yanlış tıklama süre kaybettirir ve köpekler seni kovalar!</p>
@@ -49,6 +51,9 @@
 
             <h3>En yüksek puanlar</h3>
             <ol id="start-highscores" class="highscores"></ol>
+
+            <h3>Rozetler</h3>
+            <div id="start-badges" class="badges"></div>
         </div>
     </section>
 
@@ -72,6 +77,9 @@
                 <div>🐾 Zıplama: <b id="jumps">0</b></div>
                 <div>🐟 Balık: <b id="fish-count">0</b></div>
             </div>
+            <div class="regions-row" title="7 coğrafi bölgenin hepsine uğra: +100 puan">
+                🗺️ Bölgeler: <b id="region-count">0</b>/7 <span id="region-list" class="hint-small"></span>
+            </div>
 
             <button id="hint-btn" class="btn">İPUCU (H) −8 sn</button>
 
@@ -81,6 +89,8 @@
                 <span><img src="assets/sprites/dog.png" alt=""> −1 can</span>
                 <span><img src="assets/sprites/rain.png" alt=""> şu an yağmur: −5 sn</span>
                 <span><img src="assets/sprites/snow.png" alt=""> kar: kapalı (3. tur+)</span>
+                <span><img src="assets/sprites/mountain.png" alt=""> 1500 m+: −3 sn</span>
+                <span>🥶 0°C altı: −2 sn</span>
             </div>
 
             <div class="cat-talk">
@@ -98,6 +108,7 @@
             <h2 id="rr-title"></h2>
             <table id="rr-table"></table>
             <p id="rr-total"></p>
+            <div id="rr-badges" class="new-badges"></div>
             <button id="rr-continue" class="btn btn-big">SONRAKİ TUR</button>
         </div>
     </div>
@@ -119,11 +130,15 @@
                 <h2 id="final-title"></h2>
                 <p id="final-score"></p>
                 <p id="final-info"></p>
+                <p id="final-regions"></p>
+                <div id="final-badges" class="new-badges"></div>
                 <button id="again-btn" class="btn btn-big">TEKRAR OYNA</button>
             </div>
             <div class="panel">
                 <h2>En yüksek puanlar</h2>
                 <ol id="end-highscores" class="highscores"></ol>
+                <h2 class="mt">Rozetler</h2>
+                <div id="end-badges" class="badges"></div>
             </div>
         </div>
     </section>
@@ -135,6 +150,8 @@
 
     <!-- Game code (order matters) -->
     <script src="js/timer.js"></script>
+    <script src="js/sound.js"></script>
+    <script src="js/achievements.js"></script>
     <script src="js/weather.js"></script>
     <script src="js/graph.js"></script>
     <script src="js/map.js"></script>

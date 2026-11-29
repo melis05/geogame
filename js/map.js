@@ -8,12 +8,12 @@ const COLORS = {
     snow: "#ffffff", closed: "#e9e9ee"
 };
 
-function pixelIcon(src, size) {
+function pixelIcon(src, size, dx, dy) {
     return L.divIcon({
         className: "",
         html: '<img class="pixel-icon" src="' + src + '" style="width:' + size + 'px;height:' + size + 'px">',
         iconSize: [size, size],
-        iconAnchor: [size / 2, size / 2]
+        iconAnchor: [size / 2 + (dx || 0), size / 2 + (dy || 0)]
     });
 }
 
@@ -74,10 +74,13 @@ function createCatMap(elementId, provincesGeojson, centers, onProvinceClick) {
         Object.keys(layersByName).forEach(function (n) { layersByName[n].setStyle(styleFor(n)); });
     }
 
-    function setWeather(wetNames, snowNames) {
+    function setWeather(wetNames, snowNames, mountainNames) {
         wet = new Set(wetNames);
         snow = new Set(snowNames || []);
         rainLayer.clearLayers();
+        (mountainNames || []).forEach(function (n) {
+            L.marker(centers[n], { icon: pixelIcon("assets/sprites/mountain.png", 24, 16, -10), interactive: false }).addTo(rainLayer);
+        });
         wetNames.forEach(function (n) {
             const icon = snow.has(n) ? "assets/sprites/snow.png" : "assets/sprites/rain.png";
             L.marker(centers[n], { icon: pixelIcon(icon, 26), interactive: false }).addTo(rainLayer);

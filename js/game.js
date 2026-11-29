@@ -9,6 +9,10 @@ const RAIN_PENALTY = 5;           // seconds
 const HINT_COST = 8;              // seconds
 const TIMEOUT_LIVES = 2;          // lives lost when the time runs out
 const WRONG_CLICK_PENALTY = 4;    // seconds, only in the hardest rounds
+const COLD_PENALTY = 2;           // seconds, province colder than 0 °C (frozen paws)
+const MOUNTAIN_PENALTY = 3;       // seconds, province higher than MOUNTAIN_HEIGHT
+const MOUNTAIN_HEIGHT = 1500;     // metres
+const MAX_JUMP_PENALTY = 7;       // rain + cold + mountain together cost at most 7 s per jump
 
 // difficulty: goal distance, dogs / fish, time and which helps are switched off
 //   rounds 1-2: names, neighbour highlight and shortest-route length shown (but short time)
@@ -35,7 +39,9 @@ function createGame(graph) {
             lives: START_LIVES,
             catAt: "Ankara",
             current: null,       // the running round
-            history: []          // finished rounds
+            history: [],         // finished rounds
+            visited: ["Ankara"], // every province the cat touched in this game
+            highVisited: []      // provinces higher than MOUNTAIN_HEIGHT
         };
     }
 
@@ -89,6 +95,8 @@ function createGame(graph) {
             fishEaten: 0,
             dogHits: 0,
             rainHits: 0,
+            coldHits: 0,
+            mountainHits: 0,
             hints: 0,
             wrongClicks: 0,
             blocked: Array.from(blocked),
@@ -99,7 +107,10 @@ function createGame(graph) {
     }
 
     // try to jump; returns what happened
-    function jump(to, isWet) {
+    // cond = { wet, cold, high } : the live conditions of the target province
+    function jump(to, cond) {
+        cond = cond || {};
+        const isWet = cond.wet;
         const r = state.current;
         if (r.blocked.includes(to)) return { ok: false, blocked: true };
         if (!graph.areNeighbours(state.catAt, to)) {
@@ -118,6 +129,13 @@ function createGame(graph) {
             r.dogHits += 1; state.lives -= 1; result.dog = true; result.lostLife = true;
         }
         if (isWet) { r.rainHits += 1; result.rain = true; result.timeChange -= RAIN_PENALTY; }
+        if (cond.cold) { r.coldHits += 1; result.cold = true; result.timeChange -= COLD_PENALTY; }
+        if (cond.high) {
+            r.mountainHits += 1; result.high = true; result.timeChange -= MOUNTAIN_PENALTY;
+            if (!state.highVisited.includes(to)) state.highVisited.push(to);
+        }
+        result.timeChange = Math.max(result.timeChange, (result.fish ? FISH_BONUS : 0) - MAX_JUMP_PENALTY);
+        if (!state.visited.includes(to)) state.visited.push(to);
         result.gameOver = state.lives <= 0;
         return result;
     }
@@ -175,10 +193,23 @@ function createGame(graph) {
         const record = {
             number: r.number, start: r.start, goal: r.goal, path: r.path, optimal: r.optimal,
             jumps: jumps, best: best, success: success, routePoints: routePoints, timePoints: timePoints,
-            points: points, fishEaten: r.fishEaten, dogHits: r.dogHits, rainHits: r.rainHits, hints: r.hints, wrongClicks: r.wrongClicks
+            points: points, fishEaten: r.fishEaten, dogHits: r.dogHits, rainHits: r.rainHits, hints: r.hints, wrongClicks: r.wrongClicks,
+            coldHits: r.coldHits, mountainHits: r.mountainHits
         };
         state.history.push(record);
         return { record: record, gameOver: isOver() };
+    }
+
+    // regions visited in this game; all 7 = bonus (added once)
+    function regionsVisited() {
+        const set = new Set(state.visited.map(regionOf).filter(Boolean));
+        return Array.from(set);
+    }
+
+    function addRegionBonus() {
+        if (state.regionBonus) return 0;
+        if (regionsVisited().length === 7) { state.regionBonus = true; state.score += REGION_BONUS; return REGION_BONUS; }
+        return 0;
     }
 
     function isOver() {
@@ -186,7 +217,7 @@ function createGame(graph) {
     }
 
     reset();
-    return { reset, getState, newRound, jump, moveDogs, hint, finishRound, isOver };
+    return { reset, getState, newRound, jump, moveDogs, hint, finishRound, regionsVisited, addRegionBonus, isOver };
 }
 
 // CLOSURE: high scores saved in localStorage

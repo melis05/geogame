@@ -159,6 +159,21 @@ img, .pixel-icon { image-rendering: pixelated; }
     flex: 1;
 }
 
+.regions-row { font-size: 20px; }
+.mute { padding: 4px 8px; font-size: 14px; box-shadow: 2px 2px 0 var(--text); }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.badge {
+    border: 2px solid var(--pink-dark);
+    background: var(--pink-light);
+    padding: 2px 8px;
+    font-size: 18px;
+    cursor: help;
+}
+.badge.locked { opacity: 0.35; filter: grayscale(1); }
+.new-badges { margin: 6px 0 12px; }
+.new-badges .badge { background: #fbe3a4; border-color: var(--text); }
+h2.mt { margin-top: 14px; }
+
 /* ========== Leaflet ========== */
 .leaflet-container { font-family: "VT323", monospace; font-size: 18px; }
 .round-num {
@@ -196,7 +211,7 @@ img, .pixel-icon { image-rendering: pixelated; }
     height: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1.6fr 1fr;
+    grid-template-rows: 1.4fr 1fr;
     gap: 14px;
 }
 .panel {
@@ -211,11 +226,13 @@ img, .pixel-icon { image-rendering: pixelated; }
 #result-map { flex: 1; min-height: 220px; border: 2px solid var(--text); background: #dbe8ee; }
 #route-km { margin: 6px 0 0; }
 .chart-box { position: relative; flex: 1; min-height: 220px; }
-.final-box { align-items: center; justify-content: center; text-align: center; background: var(--pink); }
-.final-box .start-cat { width: 72px; height: 72px; }
-#final-title { font-size: 16px; }
-#final-score { font-family: "Press Start 2P", monospace; font-size: 22px; margin: 6px 0; }
-#final-info { margin: 0 0 12px; }
+.final-box { align-items: center; justify-content: center; text-align: center; background: var(--pink); overflow-y: auto; gap: 2px; }
+.final-box .start-cat { width: 48px; height: 48px; flex-shrink: 0; }
+#final-title { font-size: 14px; margin: 2px 0; }
+#final-score { font-family: "Press Start 2P", monospace; font-size: 18px; margin: 2px 0; }
+#final-info, #final-regions { margin: 0; line-height: 1.05; }
+.final-box .new-badges { margin: 4px 0; }
+.final-box .btn { flex-shrink: 0; margin-top: 4px; }
 
 /* ========== Small screens ========== */
 @media (max-width: 860px) {

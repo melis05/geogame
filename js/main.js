@@ -4,12 +4,15 @@
 
 const weatherService = createWeatherService();
 const highScores = createHighScores("patiRotasiHighScores", 5);
+const sound = createSound("patiRotasiMuted");
+const achievements = createAchievements("patiRotasiBadges");
 
 let PROVINCES = null;      // turkey-provinces.geojson
 let INFO = null;           // provinces.json: adjacency + centre points
 let graph = null, game = null, catMap = null, resultMap = null, jumpChart = null;
 let weather = null;        // live weather of all provinces
 let snowNames = [];        // provinces where it snows now (closed from round 3)
+let mountainNames = [];    // provinces higher than MOUNTAIN_HEIGHT
 let timer = null;
 let playing = false;       // a round is running
 let busy = false;          // the cat is in the air
@@ -69,6 +72,36 @@ function renderHighScores(listElement) {
     });
 }
 
+function renderBadges(container) {
+    container.innerHTML = "";
+    BADGES.forEach(function (b) {
+        const span = document.createElement("span");
+        span.className = "badge" + (achievements.has(b.id) ? "" : " locked");
+        span.textContent = b.icon + " " + b.name;
+        span.title = b.how;
+        container.appendChild(span);
+    });
+}
+
+function showNewBadges(container, badges) {
+    container.innerHTML = "";
+    if (!badges.length) return;
+    sound.play("badge");
+    badges.forEach(function (b) {
+        const span = document.createElement("span");
+        span.className = "badge";
+        span.textContent = "🏅 Yeni rozet: " + b.icon + " " + b.name;
+        span.title = b.how;
+        container.appendChild(span);
+    });
+}
+
+function updateRegions() {
+    const visited = game.regionsVisited();
+    $("region-count").textContent = visited.length;
+    $("region-list").textContent = visited.join(", ");
+}
+
 function kmBetween(a, b) {
     const pa = INFO.centers[a], pb = INFO.centers[b];
     // Turf.js uses [longitude, latitude]
@@ -94,10 +127,13 @@ async function init() {
     graph = createGraph(INFO.adjacency);
     game = createGame(graph);
     renderHighScores($("start-highscores"));
+    renderBadges($("start-badges"));
+    $("mute-btn").textContent = sound.isMuted() ? "🔇" : "🔊";
 }
 
 async function startGame() {
     game.reset($("player-name").value.trim() || "Oyuncu");
+    sound.play("meow");
     showScreen("game-screen");
     if (!catMap) catMap = createCatMap("map", PROVINCES, INFO.centers, onProvinceClick);
     catMap.refresh();
@@ -108,9 +144,14 @@ async function startGame() {
     weather = await weatherService.loadAll(INFO.centers);
     const wetNames = Object.keys(weather.provinces).filter(function (n) { return weather.provinces[n].wet; });
     snowNames = Object.keys(weather.provinces).filter(function (n) { return weather.provinces[n].snow; });
-    catMap.setWeather(wetNames, snowNames);
+    mountainNames = Object.keys(weather.provinces).filter(function (n) {
+        return weather.provinces[n].elevation !== null && weather.provinces[n].elevation >= MOUNTAIN_HEIGHT;
+    });
+    catMap.setWeather(wetNames, snowNames, mountainNames);
+    updateRegions();
     $("weather-note").textContent = weather.live
-        ? "Canlı hava durumu (Open-Meteo): şu an " + wetNames.length + " ilde yağış var (" + snowNames.length + " ilde kar)."
+        ? "Canlı hava durumu (Open-Meteo): şu an " + wetNames.length + " ilde yağış var (" + snowNames.length + " ilde kar). " +
+          mountainNames.length + " il " + MOUNTAIN_HEIGHT + " m'den yüksek."
         : "Hava durumu servisine ulaşılamadı: deneme amaçlı yağmur/kar kullanılıyor.";
     startRound();
 }
@@ -145,9 +186,15 @@ function onProvinceClick(name) {
     if (!playing || busy) return;
     const s = game.getState();
     if (name === s.catAt) return;
-    const isWet = weather.provinces[name].wet;
-    const res = game.jump(name, isWet);
+    const w = weather.provinces[name];
+    const cond = {
+        wet: w.wet,
+        cold: w.temp !== null && w.temp < 0,
+        high: w.elevation !== null && w.elevation >= MOUNTAIN_HEIGHT
+    };
+    const res = game.jump(name, cond);
     if (!res.ok) {
+        sound.play("wrong");
         catMap.shake();
         if (res.blocked) say("Orada çok kar var! ❄️ O il kapalı.", "wet");
         else say("Çok uzak! Sadece komşu bir ile zıplayabilirim. 🐾" + (res.penalty ? " −" + res.penalty + " sn" : ""));
@@ -155,16 +202,24 @@ function onProvinceClick(name) {
         return;
     }
     busy = true;
+    sound.play("jump");
     catMap.moveCat(name, res.rain ? "wet" : "sit", function () {
-        if (res.fish) catMap.removeItem(name);
-        if (res.dog) catMap.removeItem(name);
+        if (res.fish) { catMap.removeItem(name); sound.play("fish"); }
+        if (res.dog) { catMap.removeItem(name); sound.play("dog"); }
+        else if (res.rain) sound.play("rain");
+        else if (res.cold) sound.play("cold");
         updateTopbar();
         updateCounters();
+        updateRegions();
 
         const notes = [];
         if (res.fish) notes.push("Mmm, balık! +" + FISH_BONUS + " sn");
         if (res.dog) notes.push("HAV! Köpek! Bir canımı kaybettim.");
         if (res.rain) notes.push("Brrr, " + name + " ıslak (" + weatherTr(weather.provinces[name].text) + ")! −" + RAIN_PENALTY + " sn");
+        if (res.cold) notes.push("Patilerim dondu (" + w.temp + "°C)! −" + COLD_PENALTY + " sn");
+        if (res.high) notes.push("Oof, " + w.elevation + " m yükseklik, çok yoruldum! −" + MOUNTAIN_PENALTY + " sn");
+        const bonus = game.addRegionBonus();
+        if (bonus) { notes.push("🗺️ 7 bölgenin hepsi! +" + bonus + " puan"); sound.play("badge"); updateTopbar(); }
         say(notes.length ? notes.join(" ") : pickJumpLine(name), res.rain ? "wet" : (res.dog ? "jump" : "sit"));
 
         if (res.timeChange) timer.addTime(res.timeChange);
@@ -178,6 +233,7 @@ function onProvinceClick(name) {
             const dm = game.moveDogs();
             dm.moves.forEach(function (m) { catMap.moveItem(m.from, m.to); });
             if (dm.caught) {
+                sound.play("dog");
                 catMap.removeItem(name);
                 updateTopbar();
                 say("Bir köpek peşime düştü ve beni yakaladı! −1 can 🐕", "jump");
@@ -235,7 +291,19 @@ function endRound(success, timeoutPenalty) {
     const left = success ? timer.getRemaining() : 0;
     const out = game.finishRound(success, left, timeoutPenalty);
     updateTopbar();
+    sound.play(success ? "win" : "lose");
     showRoundResult(out.record, out.gameOver);
+
+    // badges that can be earned in a single round
+    const r = out.record;
+    const st = game.getState();
+    const ids = [];
+    if (r.success && r.jumps === r.best) ids.push("perfect");
+    if (r.success && r.rainHits === 0) ids.push("dry");
+    if (r.success && r.number >= 5 && r.dogHits === 0) ids.push("dogfree");
+    if (st.highVisited.length >= 5) ids.push("goat");
+    if (game.regionsVisited().length === 7) ids.push("turkey");
+    showNewBadges($("rr-badges"), achievements.unlock(ids));
 }
 
 function showRoundResult(r, gameOver) {
@@ -282,6 +350,15 @@ function endGame() {
         (list[0] && list[0].score === s.score && s.score > 0 ? " · 🏆 YENİ REKOR!" : "");
     renderHighScores($("end-highscores"));
 
+    const regions = game.regionsVisited();
+    $("final-regions").textContent = "🗺️ Gezilen bölgeler: " + regions.length + "/7" + (regions.length === 7 ? " (+" + REGION_BONUS + " puan)" : "");
+    const ids = [];
+    const allDone = s.history.length === TOTAL_ROUNDS && success === TOTAL_ROUNDS;
+    if (s.lives === START_LIVES && s.history.length === TOTAL_ROUNDS) ids.push("ninelives");
+    if (allDone && s.history.every(function (r) { return r.hints === 0; })) ids.push("nohint");
+    showNewBadges($("final-badges"), achievements.unlock(ids));
+    renderBadges($("end-badges"));
+
     if (!resultMap) resultMap = createCatMap("result-map", PROVINCES, INFO.centers, function () {});
     resultMap.refresh();
     resultMap.drawSummary(s.history);
@@ -325,7 +402,11 @@ function endGame() {
 $("start-btn").addEventListener("click", startGame);
 $("hint-btn").addEventListener("click", useHint);
 $("rr-continue").addEventListener("click", continueAfterRound);
+$("mute-btn").addEventListener("click", function () {
+    $("mute-btn").textContent = sound.toggleMute() ? "🔇" : "🔊";
+});
 $("again-btn").addEventListener("click", function () {
+    renderBadges($("start-badges"));
     renderHighScores($("start-highscores"));
     showScreen("start-screen");
 });
