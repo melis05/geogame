@@ -160,7 +160,6 @@ img, .pixel-icon { image-rendering: pixelated; }
 }
 
 .regions-row { font-size: 20px; }
-.mute { padding: 4px 8px; font-size: 14px; box-shadow: 2px 2px 0 var(--text); }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .badge {
     border: 2px solid var(--pink-dark);

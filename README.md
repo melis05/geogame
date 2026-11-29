@@ -36,7 +36,6 @@ The rule that makes it a GeoGame: **the cat can only jump to a neighbouring prov
 10. If the weather service cannot be reached, the game still works with clearly marked demo rain/snow.
 11. A region counter shows which of the 7 geographic regions the cat has visited; all 7 = +100 points.
 12. **Badges** (7 achievements) are unlocked and saved in `localStorage`; they are shown on the start and end screens.
-13. 8-bit **sound effects** (jump, fish, dog, rain, cold, win/lose, badge) with a mute button.
 
 ## 3. Frontend layout (sketches)
 
@@ -102,7 +101,6 @@ A perfect route gives 100 route points; every extra jump lowers it. A lost round
 | **Leaflet** | Province map (GeoJSON), hover/click on provinces, sprites as markers, cat jump animation, route map at the end |
 | **Turf.js** | Straight-line distance to the goal and total distance travelled (`turf.distance`) |
 | **Chart.js** | End screen: your jumps vs. the shortest route for each round |
-| *Web Audio API* (built into the browser) | 8-bit sound effects without sound files |
 
 Fonts: *Press Start 2P* and *VT323* (Google Fonts).
 
@@ -123,7 +121,7 @@ Fonts: *Press Start 2P* and *VT323* (Google Fonts).
 2. **Province hover** (`mouseover` / `mouseout`): reachable provinces turn darker pink under the mouse and go back to their normal colour when the mouse leaves.
 3. **Keyboard** (`keydown` on `document`): **Enter** starts the game, **H** asks for a hint (the next province on the shortest route turns green, −8 s), **Enter/Space** closes the round result pop-up.
 
-Other handlers: START, HINT, NEXT ROUND, PLAY AGAIN and the 🔊 mute button.
+Other handlers: START, HINT, NEXT ROUND and PLAY AGAIN buttons.
 
 ### 11.2 Closures
 
@@ -137,7 +135,6 @@ Most parts of the game are **factory functions**. Their variables are private; o
 | `createGame()` (`js/game.js`) | the game state (round, score, lives, cat position, history); `getState()` returns only a copy |
 | `createHighScores()` (`js/game.js`) | the `localStorage` key and the top-5 logic |
 | `createAchievements()` (`js/achievements.js`) | the earned badges (saved in `localStorage`); `unlock()` returns only the new ones |
-| `createSound()` (`js/sound.js`) | the Web Audio context and the mute setting |
 | `createCatMap()` (`js/map.js`) | the Leaflet map, layers, markers, the colour state of every province and which helps (names, pink highlight) are on |
 
 Example – the timer:
@@ -175,7 +172,6 @@ geogame/
 ├── css/style.css
 ├── js/
 │   ├── timer.js       countdown timer (closure)
-│   ├── sound.js       8-bit sound effects (Web Audio)
 │   ├── achievements.js 7 regions + badges
 │   ├── weather.js     live weather of 81 provinces (Open-Meteo)
 │   ├── graph.js       neighbours + shortest route (BFS)
