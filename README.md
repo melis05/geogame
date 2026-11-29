@@ -31,7 +31,7 @@ Geography is the core of the game:
 |---|---|---|
 | ![](docs/sketch-1-start.png) | ![](docs/sketch-2-game.png) | ![](docs/sketch-3-end.png) |
 
-**Design:** Turkish aesthetic – Iznik tile colours and pattern. Lives are **9 nazar beads 🧿**, the timer is a **Turkish tea glass ☕**, the goal is a **Safranbolu house**.
+**Design:** Turkish aesthetic – Iznik tile colours and pattern. Lives are **9 nazar beads 🧿**, the timer is a **Turkish tea glass ☕**, the goal is a little **house** 🏠.
 
 ## 3. Game rules
 
