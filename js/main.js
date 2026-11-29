@@ -40,7 +40,7 @@ function showScreen(id) {
 
 function say(text, sprite) {
     $("cat-text").textContent = text;
-    $("talk-cat").src = "assets/sprites/cat-" + (sprite || "sit") + ".png";
+    $("talk-cat").src = "assets/img/cat-" + (sprite || "sit") + ".png";
 }
 
 function updateTopbar() {
@@ -49,7 +49,25 @@ function updateTopbar() {
     $("stat-round").textContent = Math.max(1, s.round);
     $("stat-total").textContent = TOTAL_ROUNDS;
     $("stat-score").textContent = s.score;
-    $("stat-lives").textContent = "♥".repeat(lives) + "♡".repeat(START_LIVES - lives);
+    // lives = 9 nazar beads 🧿 (broken ones are grey and cracked)
+    const box = $("stat-lives");
+    if (box.children.length !== START_LIVES) {
+        box.innerHTML = "";
+        for (let i = 0; i < START_LIVES; i++) {
+            const img = document.createElement("img");
+            img.alt = "";
+            box.appendChild(img);
+        }
+    }
+    Array.from(box.children).forEach(function (img, i) {
+        const ok = i < lives;
+        const src = "assets/img/" + (ok ? "nazar" : "nazar-broken") + ".svg";
+        if (!img.src.endsWith(src)) {
+            if (!ok && img.dataset.ok === "1") { img.classList.remove("crack"); void img.offsetWidth; img.classList.add("crack"); }
+            img.src = src;
+        }
+        img.dataset.ok = ok ? "1" : "0";
+    });
     $("stat-best").textContent = Math.max(highScores.best(), s.score);
 }
 
@@ -107,8 +125,10 @@ function kmBetween(a, b) {
 }
 
 function onTick(left, total) {
-    $("timer-fill").style.width = Math.min(100, left / total * 100) + "%";
-    $("timer-fill").classList.toggle("danger", left <= 10);
+    // the tea level goes down with the time
+    const level = Math.max(0, Math.min(1, left / total));
+    $("tea-fill").setAttribute("y", String(10 + (1 - level) * 62));
+    $("tea").classList.toggle("danger", left <= 10);
     $("timer-text").textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
 }
 
@@ -129,7 +149,17 @@ async function init() {
 }
 
 async function startGame() {
-    game.reset($("player-name").value.trim() || "Oyuncu");
+    const name = $("player-name").value.trim();
+    if (!name) {
+        // the name is required, so the high score list shows real players
+        $("name-warning").classList.remove("hidden");
+        $("player-name").classList.add("input-error");
+        $("player-name").focus();
+        return;
+    }
+    $("name-warning").classList.add("hidden");
+    $("player-name").classList.remove("input-error");
+    game.reset(name);
     showScreen("game-screen");
     if (!catMap) catMap = createCatMap("map", PROVINCES, INFO.centers, onProvinceClick);
     catMap.refresh();
@@ -166,10 +196,10 @@ function startRound() {
     let info = r.goal + " kuş uçuşu " + Math.round(kmBetween(r.start, r.goal)) + " km uzakta.";
     if (r.rules.showJumpCount) info += " En kısa rota " + (r.optimal.length - 1) + " zıplama.";
     if (!r.rules.showNames) info += " ❗ İl isimleri gizli, kar yağan ❄️ iller kapalı, köpekler dolaşıyor.";
-    if (!r.rules.highlight) info += " ❗ Pembe yardım yok, yanlış tıklama −" + WRONG_CLICK_PENALTY + " sn, köpekler seni KOVALIYOR!";
+    if (!r.rules.highlight) info += " ❗ Turkuaz yardım yok, yanlış tıklama −" + WRONG_CLICK_PENALTY + " sn, köpekler seni KOVALIYOR!";
     $("mission-info").textContent = info;
-    say(r.rules.highlight ? "Miyav! Zıplamak için yanımdaki pembe illerden birine tıkla."
-                          : "Zor mod! Artık pembe yardım yok. Hangi iller benimkine komşu?");
+    say(r.rules.highlight ? "Miyav! Zıplamak için yanımdaki turkuaz illerden birine tıkla."
+                          : "Zor mod! Artık turkuaz yardım yok. Hangi iller benimkine komşu?");
 
     if (timer) timer.stop();
     timer = createTimer(r.timeLimit, onTick, onTimeUp);
@@ -270,7 +300,7 @@ function useHint() {
     if (!next) return;
     catMap.showHint(next);
     const named = game.getState().current.rules.showNames;
-    say("Psst... sıradaki il: " + (named ? next : "yeşil olan") + ". −" + HINT_COST + " sn");
+    say("Psst... sıradaki il: " + (named ? next : "kırmızı olan") + ". −" + HINT_COST + " sn");
     timer.addTime(-HINT_COST);
 }
 
@@ -300,13 +330,13 @@ function showRoundResult(r, gameOver) {
     const s = game.getState();
     if (r.success) {
         $("rr-title").textContent = "🏠 " + r.goal + " hedefine ulaştın!";
-        $("rr-cat").src = "assets/sprites/cat-jump.png";
+        $("rr-cat").src = "assets/img/cat-jump.png";
     } else if (s.lives <= 0 && r.dogHits > 0) {
         $("rr-title").textContent = "🐕 Eyvah, köpekler 9 canın hepsini aldı!";
-        $("rr-cat").src = "assets/sprites/cat-wet.png";
+        $("rr-cat").src = "assets/img/cat-wet.png";
     } else {
         $("rr-title").textContent = "⏰ Süre bitti! −" + TIMEOUT_LIVES + " can";
-        $("rr-cat").src = "assets/sprites/cat-wet.png";
+        $("rr-cat").src = "assets/img/cat-wet.png";
     }
     $("rr-table").innerHTML =
         "<tr><td>🐾 Senin zıplaman / en kısa rota</td><td>" + r.jumps + " / " + r.best + "</td></tr>" +
@@ -334,7 +364,7 @@ function endGame() {
 
     const success = s.history.filter(function (r) { return r.success; }).length;
     $("final-title").textContent = s.lives > 0 ? "TÜM TURLAR BİTTİ!" : "CANIN KALMADI!";
-    $("final-cat").src = "assets/sprites/cat-" + (s.lives > 0 ? "jump" : "wet") + ".png";
+    $("final-cat").src = "assets/img/cat-" + (s.lives > 0 ? "jump" : "wet") + ".png";
     $("final-score").textContent = s.score + " puan";
     $("final-info").textContent = "Ulaşılan hedef: " + success + " / " + s.history.length + " · Kalan can: " + Math.max(0, s.lives) +
         (list[0] && list[0].score === s.score && s.score > 0 ? " · 🏆 YENİ REKOR!" : "");
@@ -366,8 +396,8 @@ function endGame() {
         data: {
             labels: labels,
             datasets: [
-                { label: "Senin zıplaman", data: s.history.map(function (r) { return r.jumps; }), backgroundColor: "#c98f96", borderColor: "#5a3d42", borderWidth: 2 },
-                { label: "En kısa rota", data: s.history.map(function (r) { return r.best; }), backgroundColor: "#f6e4e3", borderColor: "#5a3d42", borderWidth: 2 }
+                { label: "Senin zıplaman", data: s.history.map(function (r) { return r.jumps; }), backgroundColor: "#2bb3a3", borderColor: "#1d4fa8", borderWidth: 2 },
+                { label: "En kısa rota", data: s.history.map(function (r) { return r.best; }), backgroundColor: "#f6d27a", borderColor: "#1d4fa8", borderWidth: 2 }
             ]
         },
         options: {
@@ -388,7 +418,13 @@ function endGame() {
 
 // 1) Province click + hover (inside map.js, Leaflet layer.on("click"/"mouseover"/"mouseout"))
 
-// 2) Buttons
+// 2) Buttons (and the name box: the warning disappears when you type)
+$("player-name").addEventListener("input", function () {
+    if (this.value.trim()) {
+        $("name-warning").classList.add("hidden");
+        this.classList.remove("input-error");
+    }
+});
 $("start-btn").addEventListener("click", startGame);
 $("hint-btn").addEventListener("click", useHint);
 $("rr-continue").addEventListener("click", continueAfterRound);

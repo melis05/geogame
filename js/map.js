@@ -3,15 +3,15 @@
 // =============================================================
 
 const COLORS = {
-    base: "#f6e4e3", border: "#c98f96", reach: "#e8b4bc", reachHover: "#c98f96",
-    goal: "#fbe3a4", wet: "#cfdeea", wetReach: "#b9c9e6", visited: "#f1d0d4", hint: "#9be0b0",
-    snow: "#ffffff", closed: "#e9e9ee"
+    base: "#fbf6ea", border: "#1d4fa8", reach: "#8fd9cf", reachHover: "#2bb3a3",
+    goal: "#f6d27a", wet: "#d6e3f5", wetReach: "#9cc7e8", visited: "#f3e2c4", hint: "#b5341f",
+    snow: "#ffffff", closed: "#dcdce4"
 };
 
-function pixelIcon(src, size, dx, dy) {
+function mapIcon(src, size, dx, dy) {
     return L.divIcon({
         className: "",
-        html: '<img class="pixel-icon" src="' + src + '" style="width:' + size + 'px;height:' + size + 'px">',
+        html: '<img class="map-icon" src="' + src + '" style="width:' + size + 'px;height:' + size + 'px">',
         iconSize: [size, size],
         iconAnchor: [size / 2 + (dx || 0), size / 2 + (dy || 0)]
     });
@@ -39,6 +39,7 @@ function createCatMap(elementId, provincesGeojson, centers, onProvinceClick) {
         if (name === hintName) fill = COLORS.hint;
         return {
             color: closed.has(name) ? "#8a8a96" : COLORS.border,
+            opacity: 0.55,
             weight: canGo ? 2 : 1,
             dashArray: closed.has(name) ? "4 4" : null,
             fillColor: fill, fillOpacity: 1
@@ -79,11 +80,11 @@ function createCatMap(elementId, provincesGeojson, centers, onProvinceClick) {
         snow = new Set(snowNames || []);
         rainLayer.clearLayers();
         (mountainNames || []).forEach(function (n) {
-            L.marker(centers[n], { icon: pixelIcon("assets/sprites/mountain.png", 24, 16, -10), interactive: false }).addTo(rainLayer);
+            L.marker(centers[n], { icon: mapIcon("assets/img/mountain.svg", 24, 16, -10), interactive: false }).addTo(rainLayer);
         });
         wetNames.forEach(function (n) {
-            const icon = snow.has(n) ? "assets/sprites/snow.png" : "assets/sprites/rain.png";
-            L.marker(centers[n], { icon: pixelIcon(icon, 26), interactive: false }).addTo(rainLayer);
+            const icon = snow.has(n) ? "assets/img/snow.svg" : "assets/img/rain.svg";
+            L.marker(centers[n], { icon: mapIcon(icon, 26), interactive: false }).addTo(rainLayer);
         });
         restyleAll();
     }
@@ -120,17 +121,17 @@ function createCatMap(elementId, provincesGeojson, centers, onProvinceClick) {
         Object.keys(items).forEach(function (k) { delete items[k]; });
 
         round.fish.forEach(function (n) {
-            items[n] = L.marker(centers[n], { icon: pixelIcon("assets/sprites/fish.png", 30), interactive: false }).addTo(itemLayer);
+            items[n] = L.marker(centers[n], { icon: mapIcon("assets/img/fish.svg", 30), interactive: false }).addTo(itemLayer);
         });
         round.dogs.forEach(function (n) {
-            items[n] = L.marker(centers[n], { icon: pixelIcon("assets/sprites/dog.png", 32), interactive: false }).addTo(itemLayer);
+            items[n] = L.marker(centers[n], { icon: mapIcon("assets/img/dog.svg", 32), interactive: false }).addTo(itemLayer);
         });
-        goalMarker = L.marker(centers[goal], { icon: pixelIcon("assets/sprites/goal.png", 40), interactive: false }).addTo(itemLayer);
+        goalMarker = L.marker(centers[goal], { icon: mapIcon("assets/img/goal.svg", 40), interactive: false }).addTo(itemLayer);
 
-        pathLine = L.polyline([centers[catAt]], { color: "#c0505f", weight: 4, dashArray: "2 8", lineCap: "round" }).addTo(pathLayer);
+        pathLine = L.polyline([centers[catAt]], { color: "#b5341f", weight: 4, dashArray: "2 9", lineCap: "round" }).addTo(pathLayer);
 
         if (!catMarker) {
-            catMarker = L.marker(centers[catAt], { icon: pixelIcon("assets/sprites/cat-sit.png", 52), zIndexOffset: 1000, interactive: false }).addTo(map);
+            catMarker = L.marker(centers[catAt], { icon: mapIcon("assets/img/cat-sit.png", 58), zIndexOffset: 1000, interactive: false }).addTo(map);
         } else {
             catMarker.setLatLng(centers[catAt]);
         }
@@ -145,9 +146,13 @@ function createCatMap(elementId, provincesGeojson, centers, onProvinceClick) {
         restyleAll();
     }
 
-    function setCatSprite(kind) {
+    function setCatSprite(kind, land) {
         if (!catMarker) return;
-        catMarker.setIcon(pixelIcon("assets/sprites/cat-" + kind + ".png", 52));
+        catMarker.setIcon(mapIcon("assets/img/cat-" + kind + ".png", 58));
+        if (land) {
+            const el = catMarker.getElement() && catMarker.getElement().querySelector("img");
+            if (el) el.classList.add("land");
+        }
     }
 
     // jump animation (a small arc between the two province centres)
@@ -167,7 +172,7 @@ function createCatMap(elementId, provincesGeojson, centers, onProvinceClick) {
             visited.add(to);
             hintName = null;
             pathLine.addLatLng(target);
-            setCatSprite(landingSprite);
+            setCatSprite(landingSprite, true);
             restyleAll();
             if (done) done();
         }
@@ -202,8 +207,8 @@ function createCatMap(elementId, provincesGeojson, centers, onProvinceClick) {
         rounds.forEach(function (r, i) {
             const mine = r.path.map(function (n) { return centers[n]; });
             const best = r.optimal.map(function (n) { return centers[n]; });
-            L.polyline(best, { color: "#5a3d42", weight: 2, dashArray: "6 6" }).addTo(pathLayer);
-            L.polyline(mine, { color: "#c0505f", weight: 4, opacity: 0.85 }).addTo(pathLayer);
+            L.polyline(best, { color: "#1d4fa8", weight: 2, dashArray: "6 6" }).addTo(pathLayer);
+            L.polyline(mine, { color: "#b5341f", weight: 4, opacity: 0.85 }).addTo(pathLayer);
             L.marker(centers[r.goal], {
                 icon: L.divIcon({ className: "", html: '<div class="round-num">' + (i + 1) + "</div>", iconSize: [24, 24], iconAnchor: [12, 12] })
             }).addTo(pathLayer);

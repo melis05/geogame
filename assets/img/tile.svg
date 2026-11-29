@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+  <rect width="80" height="80" fill="#f4efe4"/>
+  <g opacity="0.22">
+    <path d="M40 8 C48 20 60 32 72 40 C60 48 48 60 40 72 C32 60 20 48 8 40 C20 32 32 20 40 8 Z" fill="#1d4fa8"/>
+    <circle cx="40" cy="40" r="10" fill="#2bb3a3"/>
+    <path d="M40 32 q4 4 0 8 q-4 -4 0 -8 M40 48 q4 -4 0 -8 q-4 4 0 8 M32 40 q4 4 8 0 q-4 -4 -8 0 M48 40 q-4 4 -8 0 q4 -4 8 0" fill="#b5341f"/>
+    <path d="M0 0 q10 4 10 10 q-6 0 -10 -10 M80 0 q-10 4 -10 10 q6 0 10 -10 M0 80 q10 -4 10 -10 q-6 0 -10 10 M80 80 q-10 -4 -10 -10 q6 0 10 10" fill="#2bb3a3"/>
+  </g>
+</svg>

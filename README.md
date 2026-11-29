@@ -1,4 +1,4 @@
-# Pati Rotası – a cat GeoGame 🐾🗺️
+# Pati Rotası – a cat GeoGame 🐾🗺️🧿
 
 **GMT 458 Web GIS – Assignment 2**
 Melis Nimet Kazan – Hacettepe University, Geomatics Engineering
@@ -11,7 +11,7 @@ Melis Nimet Kazan – Hacettepe University, Geomatics Engineering
 
 ## 1. Game description
 
-A little pixel cat travels across Turkey. In every round the cat gets a **goal province** (for example *"Your cousin, the Van cat, is waiting in Van!"*) and must reach it **before the time runs out**.
+A little fluffy **white cat with blue eyes** travels across Turkey. In every round the cat gets a **goal province** (for example *"Your cousin, the Van cat, is waiting in Van!"*) and must reach it **before the time runs out**.
 
 The rule that makes it a GeoGame: **the cat can only jump to a neighbouring province.** The player builds the route province by province on the map, so every move is a spatial decision:
 
@@ -24,10 +24,10 @@ The rule that makes it a GeoGame: **the cat can only jump to a neighbouring prov
 
 ## 2. Functional requirements
 
-1. The player enters a name and starts the game.
+1. The player enters a name (required, so the high score list shows real names) and starts the game.
 2. The game loads the province borders, the neighbour list and the live weather of all 81 provinces.
 3. Each round shows a start province (the cat), a goal province (🏠), fish (🐟), dogs (🐕) and rainy provinces (🌧️).
-4. Provinces next to the cat are highlighted in pink (rounds 1–4). Clicking one makes the cat jump there (animation). Clicking a province that is too far (or closed by snow) shakes the map and shows a message.
+4. Provinces next to the cat are highlighted in turquoise (rounds 1–4). Clicking one makes the cat jump there (animation). Clicking a province that is too far (or closed by snow) shakes the map and shows a message.
 5. A countdown timer runs. Fish add time, rainy provinces and hints remove time.
 6. Dogs take one of the cat's **9 lives**.
 7. When the cat reaches the goal, the round is scored and a result pop-up is shown. If the time runs out, the cat loses 2 lives.
@@ -48,7 +48,9 @@ The rule that makes it a GeoGame: **the cat can only jump to a neighbouring prov
 **Screen 3 – End of game**
 ![End sketch](docs/sketch-3-end.png)
 
-Style: **pixel art** sprites (cat, fish, dog, house, rain cloud), a **pixel font** and **dusty pink** colours – the same style as my personal web page.
+Style: **Turkish aesthetic – Iznik tiles.** Turkey is famous for its cats, so the design uses Iznik colours (cobalt blue, turquoise, Iznik red, cream, gold), a tile pattern background and tile borders, and illustrated SVG drawings: a fluffy white cat with blue eyes (drawn with Google Gemini from a photo of a real cat; sitting, jumping and wet versions), a tile-pattern fish, a street dog, a **Safranbolu house** as the goal, rain and snow clouds and mountains. The 9 lives are **nazar beads 🧿** (a lost life cracks the bead) and the timer is a **Turkish tea glass ☕** that slowly empties. Font: *Baloo 2*.
+
+> The sketches below show the first layout; the final design uses the Iznik theme.
 
 ## 4. Game progression
 
@@ -56,9 +58,9 @@ The game gets harder in three steps. Helps are switched off one by one, so in th
 
 | Rounds | Goal distance | Dogs / fish | Time | Helps and rules |
 |---|---|---|---|---|
-| 1 – 2 | 3–4 jumps | 3 / 3 | 6 s per jump + 8 s | Province names on hover, pink neighbours, length of the shortest route is shown |
+| 1 – 2 | 3–4 jumps | 3 / 3 | 6 s per jump + 8 s | Province names on hover, turquoise neighbours, length of the shortest route is shown |
 | 3 – 4 | 5–7 jumps | 5 / 3 | (5 s per jump + 8 s) × 0.9 | **Names hidden**, shortest-route length hidden, **provinces where it is snowing now are closed** ❄️, **dogs walk** to a random neighbouring province after every jump |
-| 5 – 6 | 7–10 jumps | 6 / 2 | (5 s per jump + 10 s) × 0.85 | + **no pink neighbour help**, **wrong click −4 s**, **dogs chase the cat** (60 % of their steps go towards the cat, using BFS distance) |
+| 5 – 6 | 7–10 jumps | 6 / 2 | (5 s per jump + 10 s) × 0.85 | + **no turquoise neighbour help**, **wrong click −4 s**, **dogs chase the cat** (60 % of their steps go towards the cat, using BFS distance) |
 
 The goal of a round is the start of the next round, so the cat really travels across the country. Fish and dogs are placed near the useful corridor between start and goal (provinces where *jumps from start + jumps to goal ≤ shortest route + 2*). From round 3 the shortest route is calculated **around the closed (snowy) provinces**, so live snow can force a longer route.
 
@@ -68,7 +70,7 @@ The goal of a round is the start of the next round, so the cat really travels ac
 
 ## 6. Lives
 
-The cat has **9 lives** ♥♥♥♥♥♥♥♥♥.
+The cat has **9 lives**, shown as 9 nazar beads 🧿.
 - A dog: −1 life (from round 3 the dogs walk – in rounds 5–6 they chase the cat – and a dog that walks into the cat's province also takes a life).
 - Time runs out: −2 lives (the round is lost).
 - 0 lives = game over.
@@ -98,11 +100,11 @@ A perfect route gives 100 route points; every extra jump lowers it. A lost round
 
 | Library | Use |
 |---|---|
-| **Leaflet** | Province map (GeoJSON), hover/click on provinces, sprites as markers, cat jump animation, route map at the end |
+| **Leaflet** | Province map (GeoJSON), hover/click on provinces, illustrations as markers, cat jump animation, route map at the end |
 | **Turf.js** | Straight-line distance to the goal and total distance travelled (`turf.distance`) |
 | **Chart.js** | End screen: your jumps vs. the shortest route for each round |
 
-Fonts: *Press Start 2P* and *VT323* (Google Fonts).
+Font: *Baloo 2* (Google Fonts).
 
 ## 10. Open data
 
@@ -118,8 +120,8 @@ Fonts: *Press Start 2P* and *VT323* (Google Fonts).
 ### 11.1 Event handlers
 
 1. **Province click** (`js/map.js`): every province polygon has `layer.on("click", …)`. It calls `onProvinceClick(name)`, which checks if the province is a neighbour of the cat and then makes the cat jump (or shakes the map if it is too far).
-2. **Province hover** (`mouseover` / `mouseout`): reachable provinces turn darker pink under the mouse and go back to their normal colour when the mouse leaves.
-3. **Keyboard** (`keydown` on `document`): **Enter** starts the game, **H** asks for a hint (the next province on the shortest route turns green, −8 s), **Enter/Space** closes the round result pop-up.
+2. **Province hover** (`mouseover` / `mouseout`): reachable provinces turn darker turquoise under the mouse and go back to their normal colour when the mouse leaves.
+3. **Keyboard** (`keydown` on `document`): **Enter** starts the game, **H** asks for a hint (the next province on the shortest route turns red, −8 s), **Enter/Space** closes the round result pop-up.
 
 Other handlers: START, HINT, NEXT ROUND and PLAY AGAIN buttons.
 
@@ -135,7 +137,7 @@ Most parts of the game are **factory functions**. Their variables are private; o
 | `createGame()` (`js/game.js`) | the game state (round, score, lives, cat position, history); `getState()` returns only a copy |
 | `createHighScores()` (`js/game.js`) | the `localStorage` key and the top-5 logic |
 | `createAchievements()` (`js/achievements.js`) | the earned badges (saved in `localStorage`); `unlock()` returns only the new ones |
-| `createCatMap()` (`js/map.js`) | the Leaflet map, layers, markers, the colour state of every province and which helps (names, pink highlight) are on |
+| `createCatMap()` (`js/map.js`) | the Leaflet map, layers, markers, the colour state of every province and which helps (names, turquoise highlight) are on |
 
 Example – the timer:
 
@@ -153,8 +155,9 @@ function createTimer(totalSeconds, onTick, onEnd) {
 ### 11.3 DOM interaction
 
 - **Switching screens:** `classList.add/remove("active")` on the `<section>` elements.
-- **Live values:** `textContent` updates round, score, lives (♥♡), jumps, fish and the timer text.
-- **Timer bar:** `style.width` changes every second; `classList.toggle("danger")` makes it blink in the last 10 seconds.
+- **Live values:** `textContent` updates round, score, jumps, fish and the timer text.
+- **Nazar beads:** 9 `<img>` elements are created once; when a life is lost, the bead's `src` changes to the cracked bead and a CSS animation class is added.
+- **Tea glass timer:** the `y` attribute of the tea rectangle inside an inline SVG changes every second, so the tea level goes down; `classList.toggle("danger")` makes the glass wobble in the last 10 seconds.
 - **Cat messages:** the speech bubble text and the cat picture (`img.src`: sitting / jumping / wet) change after every jump.
 - **Pop-up:** the round result table is written with `innerHTML` and shown by removing the `hidden` class.
 - **High score list and badges:** `<li>` and `<span>` elements are created with `document.createElement()` and added with `appendChild()`; locked badges get the `locked` class.
@@ -181,7 +184,7 @@ geogame/
 ├── data/
 │   ├── turkey-provinces.geojson
 │   └── provinces.json         neighbours + label points
-├── assets/sprites/    pixel art (cat, fish, dog, goal, rain, snow, mountain, badge) – drawn with Claude
+├── assets/img/        illustrations (white cat – Gemini, PNG; fish, dog, Safranbolu house, weather, nazar beads, tile pattern) – drawn with Claude
 ├── tools/build_adjacency.py
 └── docs/              sketches for this README
 ```
