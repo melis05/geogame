@@ -30,7 +30,8 @@ function createTimer(totalSeconds, onTick, onEnd) {
 
     // fish (+) and rain / hints (-) change the time that is left
     function addTime(seconds) {
-        remaining = Math.max(0, remaining + seconds);
+        // never more than the time at the start of the round (fish cannot over-fill the tea glass)
+        remaining = Math.min(totalSeconds, Math.max(0, remaining + seconds));
         onTick(remaining, totalSeconds);
         if (remaining <= 0 && intervalId !== null) {
             stop();

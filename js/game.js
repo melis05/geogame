@@ -85,7 +85,12 @@ function createGame(graph) {
             const maxD = Math.max.apply(null, Object.values(fromStart));
             candidates = graph.names.filter(function (n) { return fromStart[n] === maxD; });
         }
-        const goal = pickRandom(candidates, 1)[0];
+        // prefer goals in geographic regions the cat has not visited yet
+        // (so the tour also goes to the east and south-east of Turkey)
+        const seen = new Set(state.visited.map(regionOf));
+        const newRegion = candidates.filter(function (n) { return !seen.has(regionOf(n)); });
+        const pool = (newRegion.length && Math.random() < 0.8) ? newRegion : candidates;
+        const goal = pickRandom(pool, 1)[0];
 
         // road works 🚧: a few random provinces near the route are closed too
         // (only if the goal can still be reached)

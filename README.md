@@ -35,7 +35,7 @@ Geography is the core of the game:
 
 ## 3. Game rules
 
-**Rounds & progression (6 rounds):** the goal of one round is the start of the next.
+**Rounds & progression (6 rounds):** the goal of one round is the start of the next. Goals are usually chosen in a region the cat has not visited yet, so the tour covers the whole country.
 
 | Rounds | Goal | What gets harder |
 |---|---|---|
@@ -45,7 +45,7 @@ Geography is the core of the game:
 
 **Lives:** 9 nazar beads. A dog = −1, time out = −2, 0 lives = game over.
 
-**Time:** each round has a countdown (seconds per jump: 6 in round 1, then 4.5 → 4 → 3.5, multiplied by 0.9 → 0.75). 🐟 fish +5 s · ✨ golden fish +15 s · 🌧️ rain −5 s · 🥶 cold −2 s · ⛰️ mountain −3 s · 💡 hint −8 s.
+**Time:** each round has a countdown (seconds per jump: 6 in round 1, then 4.5 → 4 → 3.5, multiplied by 0.9 → 0.75). 🐟 fish +5 s · ✨ golden fish +15 s · 🌧️ rain −5 s · 🥶 cold −2 s · ⛰️ mountain −3 s · 💡 hint −8 s. Fish cannot fill the time above the start value.
 
 **Score:**
 ```
